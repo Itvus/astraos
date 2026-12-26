@@ -1,0 +1,27 @@
+# Once: the ISO of 27.0.1 was made without a file the installation needs. The one
+# made by the run named here is installed on two computers and takes its place.
+# (The bundle for updates was never affected and stays.)
+name: reissue
+on: { push: { branches: ["fix/iso-27.0.1"], paths: [".github/workflows/reissue.yml", "tools/tryiso.py"] } }
+permissions: { contents: write, actions: read }
+jobs:
+  reissue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { GH_TOKEN: "${{ github.token }}", V: "27.0.1", RUN: "52018300112" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*; sudo apt-get update -q >/dev/null || true
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-system-gui ovmf xorriso >/dev/null; sudo chmod 666 /dev/kvm
+          gh run download "$RUN" -n "astraOS-$V" -D out; (cd out && sha256sum -c SHA256SUMS); ls -la out
+      - run: python3 tools/tryiso.py "out/astraOS-$V.iso" pictures/uefi
+      - run: python3 tools/tryiso.py "out/astraOS-$V.iso" pictures/bios --bios
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: pictures, path: pictures, retention-days: 14 }
+      - run: |
+          gh release download "v$V" -p SHA256SUMS -O old
+          (cd out && sha256sum "astraOS-$V.iso") > SHA256SUMS; grep " astraOS-$V.tnuup\$" old >> SHA256SUMS; cat SHA256SUMS
+          gh release upload "v$V" --clobber "out/astraOS-$V.iso" SHA256SUMS
