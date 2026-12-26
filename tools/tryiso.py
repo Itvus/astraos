@@ -61,7 +61,7 @@ def main():
     a = sys.argv[1:]; bios = "--bios" in a; keep = a[a.index("--keep") + 1] if "--keep" in a else None
     iso, out = a[0], a[1]; os.makedirs(out, exist_ok=True); d = tempfile.mkdtemp(prefix="tryiso"); disk = keep or os.path.join(d, "disk"); n = [0]; slow = 1 if KVM else 6
     with open(disk, "wb") as f: f.truncate(30 << 30)
-    uefi = None if bios else firmware(); drive = ["-drive", f"if=none,id=d,file={disk},format=raw,cache=unsafe", "-device", "nvme,drive=d,serial=try"]
+    uefi = None if bios else firmware(); drive = ["-drive", f"if=none,id=d,file={disk},format=raw,cache=unsafe", "-device", "ide-hd,drive=d,serial=try,bootindex=1" if bios else "nvme,drive=d,serial=try,bootindex=1"] # (a BIOS does not start from NVMe)
     def shot(m, name): n[0] += 1; p = m.look(); s = save(p, f"{out}/{n[0]:02}-{name}.png"); print(f"{n[0]:02} {name}: {s >> 10} KiB", flush=True); return p, s
     def there(m, name, least, secs):
         """Waits until there is more on the screen than a plain colour."""

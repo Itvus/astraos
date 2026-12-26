@@ -16,7 +16,7 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*; sudo apt-get update -q >/dev/null || true
           sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-system-gui ovmf xorriso >/dev/null; sudo chmod 666 /dev/kvm
           gh run download "$RUN" -n "astraOS-$V" -D out; (cd out && sha256sum -c SHA256SUMS); ls -la out
-      - run: python3 tools/tryiso.py "out/astraOS-$V.iso" pictures/uefi
+      # (with UEFI: run 52020444980, the same file)
       - run: python3 tools/tryiso.py "out/astraOS-$V.iso" pictures/bios --bios
       - if: always()
         uses: actions/upload-artifact@v4
